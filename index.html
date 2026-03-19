@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SwiftChat Login</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+margin:0;
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+button{
+padding:10px 20px;
+border:none;
+border-radius:8px;
+background:#2563eb;
+color:white;
+cursor:pointer;
+}
+
+button:disabled{
+opacity:0.6;
+cursor:not-allowed;
+}
+
+input{
+width:100%;
+padding:10px;
+margin:10px 0;
+border-radius:6px;
+border:none;
+}
+
+.modal{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.7);
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.modal-box{
+background:#1e293b;
+padding:30px;
+border-radius:10px;
+width:320px;
+text-align:center;
+}
+
+.hidden{
+display:none;
+}
+
+.status{
+font-size:13px;
+margin-top:8px;
+}
+
+.success{color:#22c55e;}
+.error{color:#ef4444;}
+.info{color:#38bdf8;}
+
+#app{
+display:none;
+text-align:center;
+}
+
+</style>
+</head>
+<body>
+
+
+<!-- LOGIN MODAL -->
+
+<div id="loginModal" class="modal">
+
+<div class="modal-box">
+
+<h2>SwiftChat</h2>
+
+<input id="phone" placeholder="+91XXXXXXXXXX">
+
+<button id="sendOtpBtn">Send OTP</button>
+
+<div id="status" class="status"></div>
+
+<div id="recaptcha-container"></div>
+
+</div>
+
+</div>
+
+
+
+<!-- OTP MODAL -->
+
+<div id="otpModal" class="modal hidden">
+
+<div class="modal-box">
+
+<h3>Phone Verification</h3>
+
+<p id="otpInfo"></p>
+
+<input id="otpInput" placeholder="Enter 6-digit OTP">
+
+<button id="verifyBtn">Verify OTP</button>
+
+<br><br>
+
+<button id="resendBtn">Resend OTP</button>
+
+<div id="otpStatus" class="status"></div>
+
+</div>
+
+</div>
+
+
+
+<!-- APP INTERFACE -->
+
+<div id="app">
+
+<h2>Logged In Successfully</h2>
+
+<p>This is a blank placeholder interface</p>
+
+<button id="logoutBtn">Logout</button>
+
+</div>
+
+
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+
+import {
+getAuth,
+RecaptchaVerifier,
+signInWithPhoneNumber,
+onAuthStateChanged,
+signOut
+} from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+
+
+
+const firebaseConfig = {
+apiKey: "AIzaSyBtelMUPhRxaWAaHR_02BrOYFHMGcJn7dQ",
+authDomain: "swiftchatlogin.firebaseapp.com",
+projectId: "swiftchatlogin",
+storageBucket: "swiftchatlogin.firebasestorage.app",
+messagingSenderId: "766396937991",
+appId: "1:766396937991:web:5685a73e6668faab9db7a2",
+measurementId: "G-HHEK84L1B8"
+};
+
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+
+let confirmationResult;
+
+
+
+/* RECAPTCHA */
+
+const recaptchaVerifier = new RecaptchaVerifier(
+"recaptcha-container",
+{
+size:"normal",
+callback:()=>{}
+},
+auth
+);
+
+recaptchaVerifier.render();
+
+
+
+function maskPhone(phone){
+
+return phone.slice(0,3)+"******"+phone.slice(-2)
+
+}
+
+
+
+/* SEND OTP */
+
+async function sendOTP(){
+
+let phone=document.getElementById("phone").value
+let status=document.getElementById("status")
+let btn=document.getElementById("sendOtpBtn")
+
+btn.disabled=true
+status.className="status info"
+status.innerText="Sending OTP..."
+
+try{
+
+confirmationResult = await signInWithPhoneNumber(
+auth,
+phone,
+recaptchaVerifier
+)
+
+status.className="status success"
+status.innerText="OTP sent successfully!"
+
+document.getElementById("otpInfo").innerText =
+"Code sent to "+maskPhone(phone)
+
+document.getElementById("loginModal").classList.add("hidden")
+document.getElementById("otpModal").classList.remove("hidden")
+
+}catch(e){
+
+status.className="status error"
+status.innerText=e.message
+btn.disabled=false
+
+}
+
+}
+
+
+
+document.getElementById("sendOtpBtn").addEventListener("click",sendOTP)
+
+
+
+/* RESEND OTP */
+
+document.getElementById("resendBtn").addEventListener("click",sendOTP)
+
+
+
+/* VERIFY OTP */
+
+document.getElementById("verifyBtn").onclick=async()=>{
+
+let code=document.getElementById("otpInput").value
+let status=document.getElementById("otpStatus")
+
+status.className="status info"
+status.innerText="Verifying..."
+
+try{
+
+await confirmationResult.confirm(code)
+
+status.className="status success"
+status.innerText="Login successful!"
+
+}catch(e){
+
+status.className="status error"
+status.innerText="Invalid OTP"
+
+}
+
+}
+
+
+
+/* LOGOUT */
+
+document.getElementById("logoutBtn").onclick=()=>{
+
+signOut(auth)
+
+}
+
+
+
+/* AUTH STATE */
+
+onAuthStateChanged(auth,(user)=>{
+
+if(user){
+
+document.getElementById("loginModal").classList.add("hidden")
+document.getElementById("otpModal").classList.add("hidden")
+document.getElementById("app").style.display="block"
+
+}else{
+
+document.getElementById("app").style.display="none"
+document.getElementById("loginModal").classList.remove("hidden")
+
+}
+
+})
+
+</script>
+
+</body>
+</html>
