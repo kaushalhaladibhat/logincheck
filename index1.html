@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SwiftChat Login</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+margin:0;
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.modal{
+background:#1e293b;
+padding:30px;
+border-radius:10px;
+width:320px;
+text-align:center;
+}
+
+input{
+width:100%;
+padding:10px;
+margin:10px 0;
+border:none;
+border-radius:6px;
+}
+
+button{
+padding:10px 20px;
+border:none;
+border-radius:8px;
+background:#2563eb;
+color:white;
+cursor:pointer;
+}
+
+.status{
+font-size:13px;
+margin-top:10px;
+}
+
+#app{
+display:none;
+text-align:center;
+}
+
+</style>
+</head>
+<body>
+
+
+<div id="loginBox" class="modal">
+
+<h2>SwiftChat Login</h2>
+
+<input id="phone" placeholder="+91XXXXXXXXXX">
+
+<button onclick="sendOTP()">Send OTP</button>
+
+<div id="status" class="status"></div>
+
+</div>
+
+
+
+<div id="otpBox" class="modal" style="display:none">
+
+<h3>Enter OTP</h3>
+
+<input id="otpInput" placeholder="6 digit code">
+
+<button onclick="verifyOTP()">Verify</button>
+
+<div id="otpStatus" class="status"></div>
+
+</div>
+
+
+
+<div id="app">
+
+<h2>Logged In Successfully</h2>
+
+<p>Blank placeholder interface</p>
+
+<button onclick="logout()">Logout</button>
+
+</div>
+
+
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import {
+getFirestore,
+doc,
+setDoc,
+getDoc
+} from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+
+const firebaseConfig = {
+apiKey: "AIzaSyBtelMUPhRxaWAaHR_02BrOYFHMGcJn7dQ",
+authDomain: "swiftchatlogin.firebaseapp.com",
+projectId: "swiftchatlogin",
+storageBucket: "swiftchatlogin.firebasestorage.app",
+messagingSenderId: "766396937991",
+appId: "1:766396937991:web:5685a73e6668faab9db7a2",
+measurementId: "G-HHEK84L1B8"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let currentPhone
+
+
+function generateOTP(){
+return Math.floor(100000 + Math.random()*900000).toString()
+}
+
+
+window.sendOTP = async function(){
+
+let phone=document.getElementById("phone").value
+let status=document.getElementById("status")
+
+currentPhone=phone
+
+status.innerText="Generating OTP..."
+
+let otp=generateOTP()
+
+await setDoc(doc(db,"otp",phone),{
+code:otp,
+time:Date.now()
+})
+
+status.innerText="OTP Generated!"
+
+alert("Demo OTP: "+otp)
+
+document.getElementById("loginBox").style.display="none"
+document.getElementById("otpBox").style.display="block"
+
+}
+
+
+window.verifyOTP = async function(){
+
+let entered=document.getElementById("otpInput").value
+let status=document.getElementById("otpStatus")
+
+status.innerText="Verifying..."
+
+let ref=doc(db,"otp",currentPhone)
+let snap=await getDoc(ref)
+
+if(!snap.exists()){
+
+status.innerText="OTP expired"
+return
+
+}
+
+let data=snap.data()
+
+if(data.code===entered){
+
+status.innerText="Login successful"
+
+localStorage.setItem("user",currentPhone)
+
+document.getElementById("otpBox").style.display="none"
+document.getElementById("app").style.display="block"
+
+}else{
+
+status.innerText="Wrong OTP"
+
+}
+
+}
+
+
+window.logout=function(){
+
+localStorage.removeItem("user")
+location.reload()
+
+}
+
+
+if(localStorage.getItem("user")){
+
+document.getElementById("loginBox").style.display="none"
+document.getElementById("app").style.display="block"
+
+}
+
+</script>
+
+</body>
+</html>
